@@ -257,10 +257,13 @@ $$
 \frac{\Gamma, x : \tau_1 \vdash \textit{t} \Leftarrow \tau_2}{\Gamma \vdash \lambda \ x . \ \textit{t} \Leftarrow \tau_1 \rightarrow \tau_2}
 $$
 \begin{code}
-checkType ctx (Abstraction x t) ty12 = 
-  case ty12 of 
-    (TApp ty1 ty2) -> checkType ctx t ty2
+checkType ctx (Abstraction (Var x) t) ty1_2 = 
+  case ty1_2 of 
+    (TApp ty1 ty2) -> do
+      _ <- checkType (M.insert x ty1 ctx) t ty2
+      pure ty1_2
     _ -> Nothing -- invalid type since an Abstraction has to be of type TApp
+checkType _ (Abstraction _ _) _ = Nothing
 \end{code}
 
 \paragraph{Application}

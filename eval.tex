@@ -576,17 +576,26 @@ $$
 \column{B}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{3}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{E}{@{}>{\hspre}l<{\hspost}@{}}%
-\>[B]{}\Varid{checkType}\;\Varid{ctx}\;(\Conid{Abstraction}\;\Varid{x}\;\Varid{t})\;\Varid{ty12}\mathrel{=}{}\<[E]%
+\>[B]{}\Varid{checkType}\;\Varid{ctx}\;(\Conid{Abstraction}\;(\Conid{Var}\;\Varid{x})\;\Varid{t})\;\Varid{ty1\char95 2}\mathrel{=}{}\<[E]%
 \\
 \>[B]{}\hsindent{3}{}\<[3]%
-\>[3]{}\mathbf{case}\;\Varid{ty12}\;\mathbf{of}{}\<[E]%
+\>[3]{}\mathbf{case}\;\Varid{ty1\char95 2}\;\mathbf{of}{}\<[E]%
 \\
 \>[3]{}\hsindent{2}{}\<[5]%
-\>[5]{}(\Conid{TApp}\;\Varid{ty1}\;\Varid{ty2})\to \Varid{checkType}\;\Varid{ctx}\;\Varid{t}\;\Varid{ty2}{}\<[E]%
+\>[5]{}(\Conid{TApp}\;\Varid{ty1}\;\Varid{ty2})\to \mathbf{do}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\anonymous \leftarrow \Varid{checkType}\;(\Varid{\Conid{M}.insert}\;\Varid{x}\;\Varid{ty1}\;\Varid{ctx})\;\Varid{t}\;\Varid{ty2}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{pure}\;\Varid{ty1\char95 2}{}\<[E]%
 \\
 \>[3]{}\hsindent{2}{}\<[5]%
 \>[5]{}\anonymous \to \Conid{Nothing}\mbox{\onelinecomment  invalid type since an Abstraction has to be of type TApp}{}\<[E]%
+\\
+\>[B]{}\Varid{checkType}\;\anonymous \;(\Conid{Abstraction}\;\anonymous \;\anonymous )\;\anonymous \mathrel{=}\Conid{Nothing}{}\<[E]%
 \ColumnHook
 \end{hscode}\resethooks
 
