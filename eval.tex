@@ -1,5 +1,3 @@
-
-
 \documentclass[a4paper,11pt]{article}
 
 \usepackage[margin=2.5cm]{geometry}
@@ -267,7 +265,8 @@
 
 \title{\bf Bidirectional Type Inference and Checking (Draft)}
 \author{Isitha Subasinghe}
-\date{26th November 2021 (Draft)}
+\date{\today{} (Draft)}
+
 
 \begin{document}
 \maketitle
@@ -280,83 +279,65 @@ algorithm based on bidirectional type inference as described by Dunfield and Kri
 \end{abstract}
 
 \section{Introduction}
-Type inference is at the core of modern langauges, yet the knowledge to implement these algorithms are 
-not easily accessible. Understanding type inference requires the reader to have a grasp of Type Theory, Set Theory, Lambda Calculus and 
-First Order Logic, this paper aims to reduce the burden of learning type inference and provides a central location for a reader to understand enough of these concepts 
-to get started on programming their own implementation of the previously mentioned type inference algorithm. 
-
+Type inference is at the core of modern langauges, yet the knowledge to implement these algorithms are
+not easily accessible. Understanding type inference requires the reader to have a grasp of Type Theory, Set Theory, Lambda Calculus and
+First Order Logic, this paper aims to reduce the burden of learning type inference and provides a central location for a reader to understand enough of these concepts
+to get started on programming their own implementation of the previously mentioned type inference algorithm.
 \section{Related Work}
-Hindley-Milner type inference, discovered by Hindley and Milner independently have two known algorithms for type inference, Algorithm W and Algorithm J, both of which require 
+Hindley-Milner type inference, discovered by Hindley and Milner independently have two known algorithms for type inference, Algorithm W and Algorithm J, both of which require
 a certain cognitive effort by the reader.
-
 \section{Setup}
-Let's define a module called ``Eval'' used to contain our algorithm. This is a simple but necessary step for any Haskell program. 
+Each calculus has its own Haskell module. The simply typed checker lives in
+\texttt{STLC.lhs}. The \texttt{Eval} module re-exports its definitions so
+that existing programs can continue to import \texttt{Eval}.
 
-\begin{hscode}\SaveRestoreHook
-\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
-\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
-\>[B]{}\mbox{\enskip\{-\# LANGUAGE DataKinds, GADTs, KindSignatures, StandaloneDeriving  \#-\}\enskip}{}\<[E]%
-\\[\blanklineskip]%
-\>[B]{}\mathbf{module}\;\Conid{Eval}\;\mathbf{where}{}\<[E]%
-\\
-\>[B]{}\mathbf{import}\;\Varid{qualified}\;\Conid{\Conid{Data}.Set}\;\Varid{as}\;\Conid{S}{}\<[E]%
-\\
-\>[B]{}\mathbf{import}\;\Varid{qualified}\;\Conid{\Conid{Data}.Map}\;\Varid{as}\;\Conid{M}{}\<[E]%
-\\
-\>[B]{}\mathbf{import}\;\Conid{\Conid{Control}.Applicative}{}\<[E]%
-\\
-\>[B]{}\mathbf{import}\;\Conid{\Conid{Data}.Semigroup}{}\<[E]%
-\\
-\>[B]{}\mathbf{import}\;\Conid{\Conid{Data}.Monoid}{}\<[E]%
-\ColumnHook
-\end{hscode}\resethooks
-
-In addition to the above code we need another module called ``Main'' to function as our entry point. We mostly don't have to worry about this Module, it is a simple interface to 
-interact with the ``Eval'' module. 
 \begin{tabbing}\ttfamily
-~module~Main~where
+~import~qualified~STLC\\
+\ttfamily ~import~qualified~DunfieldKrishnaswami~as~DK
 \end{tabbing}
 
+The command-line program in \texttt{Main.hs} parses a term, checks its type
+and evaluates it. We will start with the rules that determine its type.
 \section{Lambda Calculus}
-Knowledge of lambda calculus is required to understand some of the type theory needed to understand the paper referenced previously. Here we 
+Knowledge of lambda calculus is required to understand some of the type theory needed to understand the paper referenced previously. Here we
 provide a quick, mediocre introduction to lambda calculus. What is lambda calculus you may ask, Michaelson states that $\lambda$ calculus is a system for manipulating $\lambda$ expressions.
-This is not entirely useful yet but it should make more sense when we explore what $\lambda$ expressions are. 
+This is not entirely useful yet but it should make more sense when we explore what $\lambda$ expressions are.
 
 \subsection{$\lambda$ expressions}
-$\lambda$ expressions are quite simple, they are either a name to identify an abstraction, a function or a function application to specialize an abstraction. 
+$\lambda$ expressions are quite simple, they are either a name to identify an abstraction, a function or a function application to specialize an abstraction.
 The BNF for $\lambda$ calculus is given below:
 \begin{bnf*}
   \bnfprod{expression}
   \bnfpn{name} \bnfor \bnfpn{function} \bnfor \bnfpn{application} \\
   \bnfprod{name}
-  \bnfts{a} \bnfsk \bnfts{z} \\ 
+  \bnfts{a} \bnfsk \bnfts{z} \\
   \bnfprod{function}
   \bnfts{$\lambda$} \bnfpn{name} \bnfts{.} \bnfpn{body}\\
   \bnfprod{body}
-  \bnfpn{expression} \\ 
+  \bnfpn{expression} \\
   \bnfprod{application}
   \bnfts{(} \bnfpn{function expression} \ \ \bnfpn{argument expression} \bnfts{)} \\
   \bnfprod{function expression}
   \bnfpn{expression} \\
-  \bnfprod{argument expression} 
+  \bnfprod{argument expression}
   \bnfpn{expression}
 \end{bnf*}
 
 \subsection{Free Variables}
 Given an expression $e$, the following rules define $FV(E)$, the set of free variables in $e$:
 \begin{itemize}
-  \item If $e$ is a variable $x$, then $FV(e) = x$. 
+  \item If $e$ is a variable $x$, then $FV(e) = x$.
   \item If $e$ is of the form $\lambda x.y$ then $FV(e) = FV(y) - \{x\}$.
   \item If $e$ is of the form $xy$ then, $FV(e) = FV(x) \cup FV(y)$.
 \end{itemize}
 \subsection{Bound Variables}
 
 \subsection{$\beta$ reductions}
-$\beta$ reductions simply define how we may remove a definition of a function application by moving the argument inside the function. The reduction rule is given below. 
+$\beta$ reductions simply define how we may remove a definition of a function application by moving the argument inside the function. The reduction rule is given below.
 $$
 (\lambda x . e_1) \Rightarrow e_1[e_2/x]
 $$
-Below are some examples to ground the reduction rule provided above. 
+Below are some examples to ground the reduction rule provided above.
 \begin{itemize}
   \item $(\lambda x . x) (\lambda y . y) \Rightarrow (\lambda y . y)$
   \item $(\lambda x . x x) (\lambda y . y) \Rightarrow (\lambda y . y) (\lambda y . y)$
@@ -364,72 +345,51 @@ Below are some examples to ground the reduction rule provided above.
 \end{itemize}
 
 \subsection{$\eta$ conversions}
-$\eta$ reductions allow you to convert between $\lambda x . (f \ x)$ and $f$ whenever $x$ is not a free variable 
-in f. Two $\lambda$ expressions ($\lambda x . + 1 x$ and $(+ 1)$) are equivalent in the sense that these expressions behave in exactly the same way 
+$\eta$ reductions allow you to convert between $\lambda x . (f \ x)$ and $f$ whenever $x$ is not a free variable
+in f. Two $\lambda$ expressions ($\lambda x . + 1 x$ and $(+ 1)$) are equivalent in the sense that these expressions behave in exactly the same way
 when they are applied to an argument -- they add 1 to it. In general, if $x$ does not occur in $F$, then $\lambda x . F x$ is $\eta$-convertable to $F$.
+\section{Mathematical Preliminaries}
+\subsection{Sets and Free Variables}
 
-\section{Set Theory}
-\subsection{Sets and Membership}
+\subsection{Quantification}
 
-\subsection{Empty and Singleton Sets}
-
-\subsection{Subsets and Set Equality}
-
-\subsection{Union and Set Difference}
-
-\subsection{Free Variables as Sets}
-
-\section{First Order Logic}
-\subsection{Propositions and Predicates}
-
-\subsection{Logical Connectives}
-
-\subsection{Universal and Existential Quantification}
-
-\subsection{Free and Bound Variables}
-
-\subsection{Inference Rules and the Turnstile}
-
+\subsection{Reading Inference Rules}
 \section{Type Theory}
 \subsection{Terms and Types}
 
-\subsection{Typing Judgements}
-
-\subsection{Typing Contexts}
-
-\subsection{Formation, Introduction and Elimination Rules}
+\subsection{Typing Judgements and Contexts}
 
 \subsection{Type Variables and Polymorphism}
 
-\subsection{Instantiation and Generalisation}
-
-\subsection{Type Synthesis and Type Checking}
-
-
+\subsection{Synthesis and Checking}
 \section{\bf{Simply Typed Lambda Calculus}}
-Simply Typed Lambda Calculus can be given by the following grammar presented in BNF form. 
+Simply Typed Lambda Calculus can be given by the following grammar presented in BNF form.
 \begin{bnf*}
   \bnfprod{\textit{t}}
-  \bnfts{x} \bnfsk \bnfts{z} \bnftd{ -- Variables} \\ 
+  \bnfts{x} \bnfsk \bnfts{z} \bnftd{ -- Variables} \\
   \bnfmore \bnfor \bnfpn{\textit{t} \textit{t}} \bnftd{ -- Application} \\
-  \bnfmore \bnfor \bnfpn{$\lambda$ x . \textit{t}} \bnftd{ -- Abstraction} \\ 
-  \bnfmore \bnfor true \bnfor false \\ 
-  \bnfmore \bnfor \textbf{if} \textit{ t } \textbf{then} \textit{ t } \textbf{else} \textit{ t } \\ 
-  \bnfmore \bnfor t : \tau \\ 
-  \bnfprod{$\tau$} 
-  \bnfpn{Bool} \\ 
-  \bnfmore \bnfor \bnfpn{$\tau \rightarrow \tau$} 
+  \bnfmore \bnfor \bnfpn{$\lambda$ x . \textit{t}} \bnftd{ -- Abstraction} \\
+  \bnfmore \bnfor true \bnfor false \\
+  \bnfmore \bnfor \textbf{if} \textit{ t } \textbf{then} \textit{ t } \textbf{else} \textit{ t } \\
+  \bnfmore \bnfor t : \tau \\
+  \bnfprod{$\tau$}
+  \bnfpn{Bool} \\
+  \bnfmore \bnfor \bnfpn{$\tau \rightarrow \tau$}
 \end{bnf*}
 
 
 The data structures used for evaluating the presented lambda calculus is provided below.
-Note that the grammar has been slighly augmented 
-to account for typing judgements, the constructor `TypeAnnotation` is this augmentation. 
+Note that the grammar has been slighly augmented
+to account for typing judgements, the constructor `TypeAnnotation` is this augmentation.
 \begin{hscode}\SaveRestoreHook
 \column{B}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{3}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{13}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[B]{}\mathbf{module}\;\Conid{STLC}\;\mathbf{where}{}\<[E]%
+\\[\blanklineskip]%
+\>[B]{}\mathbf{import}\;\Varid{qualified}\;\Conid{\Conid{Data}.Map}\;\Varid{as}\;\Conid{M}{}\<[E]%
+\\[\blanklineskip]%
 \>[B]{}\mathbf{data}\;\Conid{T}{}\<[E]%
 \\
 \>[B]{}\hsindent{3}{}\<[3]%
@@ -470,32 +430,32 @@ to account for typing judgements, the constructor `TypeAnnotation` is this augme
 \ColumnHook
 \end{hscode}\resethooks
 
-Now we can finally start on type inference. First let's define our type signature for our inference function. 
+Now we can finally start on type inference. First let's define our type signature for our inference function.
 
 \begin{hscode}\SaveRestoreHook
 \ColumnHook
 \end{hscode}\resethooks
-The above definition is quite simple, it defines a function that accepts a `Context' (`M.Map String Type'), an expression (`T') and returns an algebraic data structure wrapping a type(`Type'), this ADT is `Maybe Type'. The usage of the `Maybe' 
-ADT is because the return value of the function could be nothing (`Nothing' is the function that constructs the Maybe ADT in this case) or something (`Just(x)' is the function that constructs the Maybe ADT in this case). 
-This `Context' corresponds directly to the $\Gamma$ symbol seen in type theory literature. 
+The above definition is quite simple, it defines a function that accepts a `Context' (`M.Map String Type'), an expression (`T') and returns an algebraic data structure wrapping a type(`Type'), this ADT is `Maybe Type'. The usage of the `Maybe'
+ADT is because the return value of the function could be nothing (`Nothing' is the function that constructs the Maybe ADT in this case) or something (`Just(x)' is the function that constructs the Maybe ADT in this case).
+This `Context' corresponds directly to the $\Gamma$ symbol seen in type theory literature.
 \paragraph{Note}
-It is important to note two symbols that are needed to understand literature on bidirectional type inference/checking. 
+It is important to note two symbols that are needed to understand literature on bidirectional type inference/checking.
 \begin{itemize}
   \item $\Rightarrow$ This is used in the form of x $\Rightarrow$ ty, it means ``x is infered to be of type ty''.
   \item $\Leftarrow$ This is used in the form of x $\Leftarrow$ ty, it means "x type checks against type ty".
 \end{itemize}
 \paragraph{Variables}
-Let's define the rule for synthesis of a type of a variable. 
+Let's define the rule for synthesis of a type of a variable.
 $$
 \frac{(x : \tau) \in \Gamma}{\Gamma \vdash x \Rightarrow \tau }
 $$
-This is quite simple to infer the type for, since the type annotation already exists in our context. 
+This is quite simple to infer the type for, since the type annotation already exists in our context.
 \paragraph{Booleans}
-Another simple construct to type check are the boolean literals `true' and false'. The rules for inference are given below. 
+Another simple construct to type check are the boolean literals `true' and false'. The rules for inference are given below.
 $$\frac{}{\Gamma \vdash \textbf{true} \Rightarrow \textbf{Bool}}$$ \vspace{1pt}
-$$\frac{}{\Gamma \vdash \textbf{false} \Rightarrow \textbf{Bool}}$$ 
+$$\frac{}{\Gamma \vdash \textbf{false} \Rightarrow \textbf{Bool}}$$
 
-The below code is all we need for dealing with boolean literals. 
+The below code is all we need for dealing with boolean literals.
 \begin{hscode}\SaveRestoreHook
 \column{B}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{E}{@{}>{\hspre}l<{\hspost}@{}}%
@@ -511,8 +471,8 @@ The below code is all we need for dealing with boolean literals.
 
 
 \paragraph{Annotation}
-Now we examine how we can verify type annotated expression. 
-The grammar for inference/checking is shown below. 
+Now we examine how we can verify type annotated expression.
+The grammar for inference/checking is shown below.
 $$
 \frac{\Gamma \vdash t \Leftarrow \tau}{\Gamma \vdash : \tau \Rightarrow}
 $$
@@ -647,24 +607,161 @@ $$
 \>[24]{}\Conid{Nothing}\to \Conid{Nothing}{}\<[E]%
 \ColumnHook
 \end{hscode}\resethooks
-
-
-\section{Complete and Easy Bidirectional Typechecking for Higher-Rank Polymorphism}
-We can now turn to Dunfield and Krishnaswami's algorithm. A separate module
-lets us reuse names such as \texttt{Type} and \texttt{checkType} while
-keeping the simply typed calculus in \texttt{Eval}.
+\section{Higher-Rank Polymorphism}
+We can now turn to Dunfield and Krishnaswami's algorithm.
+In order for this to be seperate, it is in a new file so that the various pieces can
+be viewed individually.
 
 \begin{hscode}\SaveRestoreHook
 \column{B}{@{}>{\hspre}l<{\hspost}@{}}%
 \column{E}{@{}>{\hspre}l<{\hspost}@{}}%
 \>[B]{}\mathbf{module}\;\Conid{DunfieldKrishnaswami}\;\mathbf{where}{}\<[E]%
+\\
+\>[B]{}\mathbf{import}\;\Conid{\Conid{Data}.List}\;(\Varid{find}){}\<[E]%
 \ColumnHook
 \end{hscode}\resethooks
 
 \subsection{Expressions}
 Let's define the expressions in our language.
 
-\appendix 
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[B]{}\mathbf{newtype}\;\Conid{TermName}\mathrel{=}\Conid{TermName}\;\Conid{String}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mathbf{deriving}\;(\Conid{Show},\Conid{Eq}){}\<[E]%
+\\[\blanklineskip]%
+\>[B]{}\mathbf{data}\;\Conid{Expr}\mathrel{=}\Conid{Unit}{}\<[E]%
+\\
+\>[B]{}\hsindent{11}{}\<[11]%
+\>[11]{}\mid \Conid{Var}\;\Conid{TermName}{}\<[E]%
+\\
+\>[B]{}\hsindent{11}{}\<[11]%
+\>[11]{}\mid \Conid{Abstraction}\;\Conid{TermName}\;\Conid{Expr}{}\<[E]%
+\\
+\>[B]{}\hsindent{11}{}\<[11]%
+\>[11]{}\mid \Conid{Application}\;\Conid{Expr}\;\Conid{Expr}{}\<[E]%
+\\
+\>[B]{}\hsindent{11}{}\<[11]%
+\>[11]{}\mid \Conid{Annotate}\;\Conid{Expr}\;\Conid{Type}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mathbf{deriving}\;(\Conid{Show},\Conid{Eq}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Types and Monotypes}
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[B]{}\mathbf{newtype}\;\Conid{TypeName}\mathrel{=}\Conid{TypeName}\;\Conid{String}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mathbf{deriving}\;(\Conid{Show},\Conid{Eq}){}\<[E]%
+\\[\blanklineskip]%
+\>[B]{}\mathbf{data}\;\Conid{Type}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mathrel{=}\Conid{TUnit}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mid \Conid{TVar}\;\Conid{TypeName}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mid \Conid{TForall}\;\Conid{TypeName}\;\Conid{Type}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mid \Conid{TArrow}\;\Conid{Type}\;\Conid{Type}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mathbf{deriving}\;(\Conid{Show},\Conid{Eq}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Typing Contexts}
+Now we can get started on the type inference. There is a slight difference in the
+context of the Dunfield paper and that is that we can now store both type variables
+as well as a term, type pair.
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[B]{}\mbox{\onelinecomment  Given:}{}\<[E]%
+\\
+\>[B]{}\mbox{\onelinecomment  id :: forall a. a -> a}{}\<[E]%
+\\
+\>[B]{}\mbox{\onelinecomment  id x = x}{}\<[E]%
+\\
+\>[B]{}\mathbf{data}\;\Conid{ContextEntry}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mathrel{=}\Conid{TypeVariable}\;\Conid{TypeName}\mbox{\onelinecomment  a is the type variable here}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mid \Conid{TermVariable}\;\Conid{TermName}\;\Conid{Type}\mbox{\onelinecomment  x is the term variable}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\mathbf{deriving}\;(\Conid{Show},\Conid{Eq}){}\<[E]%
+\\
+\>[B]{}\mbox{\onelinecomment  In our definition it would be}{}\<[E]%
+\\
+\>[B]{}\mbox{\onelinecomment  [ TypeVariable (TypeName "a")}{}\<[E]%
+\\
+\>[B]{}\mbox{\onelinecomment  , TermVariable (TermName "x") (TVar (TypeName "a"))}{}\<[E]%
+\\
+\>[B]{}\mbox{\onelinecomment  ]}{}\<[E]%
+\\[\blanklineskip]%
+\>[B]{}\mathbf{type}\;\Conid{Context}\mathrel{=}[\mskip1.5mu \Conid{ContextEntry}\mskip1.5mu]{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Well-Formedness}
+The first function we can implement here is a wel formedness function.
+Given a particular Context and a Type, is that type well formed.
+As you can imagine, this must therefore return a boolean.
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{41}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[B]{}\Varid{wellFormed}\mathbin{::}\Conid{Context}\to \Conid{Type}\to \Conid{Bool}{}\<[E]%
+\\
+\>[B]{}\Varid{wellFormed}\;\Varid{c}\;\Conid{TUnit}\mathrel{=}\Conid{True}{}\<[E]%
+\\
+\>[B]{}\Varid{wellFormed}\;\Varid{c}\;(\Conid{TVar}\;\Varid{s})\mathrel{=}\Varid{any}\;(\lambda \Varid{entry}\to \mathbf{case}\;\Varid{entry}\;\mathbf{of}{}\<[E]%
+\\
+\>[B]{}\hsindent{41}{}\<[41]%
+\>[41]{}\Conid{TypeVariable}\;\Varid{tname}\to \Varid{tname}\equiv \Varid{s}{}\<[E]%
+\\
+\>[B]{}\hsindent{41}{}\<[41]%
+\>[41]{}\Conid{TermVariable}\;\Varid{term}\;\Varid{ty}\to \Conid{False})\;\Varid{c}{}\<[E]%
+\\
+\>[B]{}\Varid{wellFormed}\;\Varid{c}\;(\Conid{TArrow}\;\Varid{a}\;\Varid{b})\mathrel{=}(\Varid{wellFormed}\;\Varid{c}\;\Varid{a})\mathrel{\wedge}(\Varid{wellFormed}\;\Varid{c}\;\Varid{b}){}\<[E]%
+\\
+\>[B]{}\Varid{wellFormed}\;\Varid{c}\;(\Conid{TForall}\;\Varid{s}\;\Varid{t})\mathrel{=}\Varid{wellFormed}\;(\Varid{c}\plus [\mskip1.5mu \Conid{TypeVariable}\;\Varid{s}\mskip1.5mu])\;\Varid{t}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Type Substitution}
+
+\subsection{Declarative Subtyping}
+
+\subsection{Declarative Typing}
+
+\subsection{Algorithmic Contexts}
+
+\subsection{Instantiation}
+
+\subsection{Algorithmic Subtyping}
+
+\subsection{Algorithmic Typing}
+\appendix
 \section{\bf{Appendix}}
 \subsection{\bf{Notation}}
 

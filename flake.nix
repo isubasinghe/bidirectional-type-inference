@@ -13,15 +13,17 @@
         "x86_64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
+      compiler = pkgs: pkgs.haskellPackages.ghcWithPackages (hp: [
+        hp.containers
+        hp.trifecta
+      ]);
     in
     {
       packages = forAllSystems (
         system:
         let
           pkgs = import nixpkgs { inherit system; };
-          ghc = pkgs.haskellPackages.ghcWithPackages (haskellPackages: [
-            haskellPackages.containers
-          ]);
+          ghc = compiler pkgs;
           tex = pkgs.texliveSmall.withPackages (texPackages: [
             texPackages.backnaur
             texPackages.cm-super
@@ -46,6 +48,13 @@
               mkdir build
               ghc -outputdir build -o build/tinfer Main.hs Eval.lhs DunfieldKrishnaswami.lhs
               runHook postBuild
+            '';
+
+            doCheck = true;
+            checkPhase = ''
+              runHook preCheck
+              runghc test/Spec.hs
+              runHook postCheck
             '';
 
             installPhase = ''
@@ -108,9 +117,7 @@
         system:
         let
           pkgs = import nixpkgs { inherit system; };
-          ghc = pkgs.haskellPackages.ghcWithPackages (haskellPackages: [
-            haskellPackages.containers
-          ]);
+          ghc = compiler pkgs;
           tex = pkgs.texliveSmall.withPackages (texPackages: [
             texPackages.backnaur
             texPackages.cm-super

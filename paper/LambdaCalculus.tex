@@ -1,0 +1,50 @@
+\section{Lambda Calculus}
+Knowledge of lambda calculus is required to understand some of the type theory needed to understand the paper referenced previously. Here we
+provide a quick, mediocre introduction to lambda calculus. What is lambda calculus you may ask, Michaelson states that $\lambda$ calculus is a system for manipulating $\lambda$ expressions.
+This is not entirely useful yet but it should make more sense when we explore what $\lambda$ expressions are.
+
+\subsection{$\lambda$ expressions}
+$\lambda$ expressions are quite simple, they are either a name to identify an abstraction, a function or a function application to specialize an abstraction.
+The BNF for $\lambda$ calculus is given below:
+\begin{bnf*}
+  \bnfprod{expression}
+  \bnfpn{name} \bnfor \bnfpn{function} \bnfor \bnfpn{application} \\
+  \bnfprod{name}
+  \bnfts{a} \bnfsk \bnfts{z} \\
+  \bnfprod{function}
+  \bnfts{$\lambda$} \bnfpn{name} \bnfts{.} \bnfpn{body}\\
+  \bnfprod{body}
+  \bnfpn{expression} \\
+  \bnfprod{application}
+  \bnfts{(} \bnfpn{function expression} \ \ \bnfpn{argument expression} \bnfts{)} \\
+  \bnfprod{function expression}
+  \bnfpn{expression} \\
+  \bnfprod{argument expression}
+  \bnfpn{expression}
+\end{bnf*}
+
+\subsection{Free Variables}
+Given an expression $e$, the following rules define $FV(E)$, the set of free variables in $e$:
+\begin{itemize}
+  \item If $e$ is a variable $x$, then $FV(e) = x$.
+  \item If $e$ is of the form $\lambda x.y$ then $FV(e) = FV(y) - \{x\}$.
+  \item If $e$ is of the form $xy$ then, $FV(e) = FV(x) \cup FV(y)$.
+\end{itemize}
+\subsection{Bound Variables}
+
+\subsection{$\beta$ reductions}
+$\beta$ reductions simply define how we may remove a definition of a function application by moving the argument inside the function. The reduction rule is given below.
+$$
+(\lambda x . e_1) \Rightarrow e_1[e_2/x]
+$$
+Below are some examples to ground the reduction rule provided above.
+\begin{itemize}
+  \item $(\lambda x . x) (\lambda y . y) \Rightarrow (\lambda y . y)$
+  \item $(\lambda x . x x) (\lambda y . y) \Rightarrow (\lambda y . y) (\lambda y . y)$
+  \item $(\lambda x . x (\lambda x . x)) y \Rightarrow y (\lambda x . x )$
+\end{itemize}
+
+\subsection{$\eta$ conversions}
+$\eta$ reductions allow you to convert between $\lambda x . (f \ x)$ and $f$ whenever $x$ is not a free variable
+in f. Two $\lambda$ expressions ($\lambda x . + 1 x$ and $(+ 1)$) are equivalent in the sense that these expressions behave in exactly the same way
+when they are applied to an argument -- they add 1 to it. In general, if $x$ does not occur in $F$, then $\lambda x . F x$ is $\eta$-convertable to $F$.

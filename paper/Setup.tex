@@ -1,0 +1,12 @@
+\section{Setup}
+Each calculus has its own Haskell module. The simply typed checker lives in
+\texttt{STLC.lhs}. The \texttt{Eval} module re-exports its definitions so
+that existing programs can continue to import \texttt{Eval}.
+
+\begin{verbatim}
+import qualified STLC
+import qualified DunfieldKrishnaswami as DK
+\end{verbatim}
+
+The command-line program in \texttt{Main.hs} parses a term, checks its type
+and evaluates it. We will start with the rules that determine its type.
