@@ -5,7 +5,7 @@ be viewed individually.
 
 \begin{code}
 module DunfieldKrishnaswami where
-import Data.List(find)
+import qualified Data.Set as S
 \end{code}
 
 \subsection{Expressions}
@@ -13,7 +13,7 @@ Let's define the expressions in our language.
 
 \begin{code}
 newtype TermName = TermName String
-  deriving(Show, Eq)
+  deriving(Show, Eq, Ord)
 
 data Expr = Unit
           | Var TermName
@@ -27,7 +27,7 @@ data Expr = Unit
 
 \begin{code}
 newtype TypeName = TypeName String
-  deriving(Show, Eq)
+  deriving(Show, Eq, Ord)
 
 data Type
   = TUnit
@@ -35,6 +35,15 @@ data Type
   | TForall TypeName Type
   | TArrow Type Type
   deriving(Show, Eq)
+
+isMonotype :: Type -> Bool
+isMonotype t = False
+
+freeTypeVars :: Type -> S.Set TypeName
+freeTypeVars t = undefined
+
+substitute :: TypeName -> Type -> Type -> Type
+substitute tname t1 t2 = undefined
 \end{code}
 
 \subsection{Typing Contexts}
