@@ -228,6 +228,18 @@ $$
 inferType ctx (TypeAnnotation t ty) = checkType ctx t ty
 \end{code}
 
+\paragraph{Application}
+$$
+\frac{\Gamma \vdash \textit{t}_1 \Rightarrow \tau_1 \rightarrow \tau_2 \ \ \ \ \Gamma \vdash \textit{t}_2 \Leftarrow \tau_1}{\Gamma \vdash \textit{t}_1 \textit{t}_2 \Rightarrow \tau_2 }
+$$
+\begin{code}
+inferType ctx (Application t1 t2) = do
+  TApp ty1 ty2 <- inferType ctx t1
+  _ <- checkType ctx t2 ty1
+  pure ty2
+inferType _ _ = Nothing
+\end{code}
+
 `lookupTy' is given by the below code:
 \begin{code}
 lookupTy :: String -> M.Map String Type -> Maybe Type
@@ -265,11 +277,6 @@ checkType ctx (Abstraction (Var x) t) ty1_2 =
     _ -> Nothing -- invalid type since an Abstraction has to be of type TApp
 checkType _ (Abstraction _ _) _ = Nothing
 \end{code}
-
-\paragraph{Application}
-$$
-\frac{\Gamma \vdash \textit{t}_1 \Rightarrow \tau_1 \rightarrow \tau_2 \ \ \ \ \Gamma \vdash \textit{t}_2 \Leftarrow \tau_1}{\Gamma \vdash \textit{t}_1 \textit{t}_2 \Rightarrow \tau_2 }
-$$
 
 \paragraph{Check Inference}
 $$
