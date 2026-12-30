@@ -291,17 +291,7 @@ checkType ctx t ty = case inferType ctx t of
 \end{code}
 
 
-\section{Complete and Easy Bidirectional Typechecking for Higher-Rank Polymorphism}
-I think we are now finally at a place where we can start on Dunfield and Krishnaswami's work. 
-I understand that this is quite a lot to grasp, but I believe this is as small as I can keep this without threatening 
-the goals of this paper. 
-
-\subsection{Expressions}
-Let's define the expressions in our langauge. 
-
-\begin{code}
-
-\end{code}
+%include DunfieldKrishnaswami.lhs
 
 \appendix 
 \section{\bf{Appendix}}

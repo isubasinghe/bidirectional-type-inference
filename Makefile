@@ -8,8 +8,8 @@ tex:
 pdf:tex
 	pdflatex eval.tex
 
-tinfer: Main.hs Eval.lhs
-	$(HH) -o tinfer Main.hs Eval.lhs
+tinfer: Main.hs Eval.lhs DunfieldKrishnaswami.lhs
+	$(HH) -o tinfer $^
 
 clean:
 	rm *.hi *.o *.tex *.aux *.log *.out *.pdf *.ptb tinfer

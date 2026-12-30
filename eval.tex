@@ -523,6 +523,29 @@ $$
 \ColumnHook
 \end{hscode}\resethooks
 
+\paragraph{Application}
+$$
+\frac{\Gamma \vdash \textit{t}_1 \Rightarrow \tau_1 \rightarrow \tau_2 \ \ \ \ \Gamma \vdash \textit{t}_2 \Leftarrow \tau_1}{\Gamma \vdash \textit{t}_1 \textit{t}_2 \Rightarrow \tau_2 }
+$$
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[B]{}\Varid{inferType}\;\Varid{ctx}\;(\Conid{Application}\;\Varid{t1}\;\Varid{t2})\mathrel{=}\mathbf{do}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\Conid{TApp}\;\Varid{ty1}\;\Varid{ty2}\leftarrow \Varid{inferType}\;\Varid{ctx}\;\Varid{t1}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\anonymous \leftarrow \Varid{checkType}\;\Varid{ctx}\;\Varid{t2}\;\Varid{ty1}{}\<[E]%
+\\
+\>[B]{}\hsindent{3}{}\<[3]%
+\>[3]{}\Varid{pure}\;\Varid{ty2}{}\<[E]%
+\\
+\>[B]{}\Varid{inferType}\;\anonymous \;\anonymous \mathrel{=}\Conid{Nothing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
 `lookupTy' is given by the below code:
 \begin{hscode}\SaveRestoreHook
 \column{B}{@{}>{\hspre}l<{\hspost}@{}}%
@@ -599,11 +622,6 @@ $$
 \ColumnHook
 \end{hscode}\resethooks
 
-\paragraph{Application}
-$$
-\frac{\Gamma \vdash \textit{t}_1 \Rightarrow \tau_1 \rightarrow \tau_2 \ \ \ \ \Gamma \vdash \textit{t}_2 \Leftarrow \tau_1}{\Gamma \vdash \textit{t}_1 \textit{t}_2 \Rightarrow \tau_2 }
-$$
-
 \paragraph{Check Inference}
 $$
 \frac{\Gamma \vdash \textit{t} \Rightarrow \tau}{\Gamma \vdash \textit{t} \Leftarrow \tau}
@@ -632,16 +650,19 @@ $$
 
 
 \section{Complete and Easy Bidirectional Typechecking for Higher-Rank Polymorphism}
-I think we are now finally at a place where we can start on Dunfield and Krishnaswami's work. 
-I understand that this is quite a lot to grasp, but I believe this is as small as I can keep this without threatening 
-the goals of this paper. 
-
-\subsection{Expressions}
-Let's define the expressions in our langauge. 
+We can now turn to Dunfield and Krishnaswami's algorithm. A separate module
+lets us reuse names such as \texttt{Type} and \texttt{checkType} while
+keeping the simply typed calculus in \texttt{Eval}.
 
 \begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[B]{}\mathbf{module}\;\Conid{DunfieldKrishnaswami}\;\mathbf{where}{}\<[E]%
 \ColumnHook
 \end{hscode}\resethooks
+
+\subsection{Expressions}
+Let's define the expressions in our language.
 
 \appendix 
 \section{\bf{Appendix}}

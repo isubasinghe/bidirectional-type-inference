@@ -44,7 +44,7 @@
             buildPhase = ''
               runHook preBuild
               mkdir build
-              ghc -outputdir build -o build/tinfer Main.hs Eval.lhs
+              ghc -outputdir build -o build/tinfer Main.hs Eval.lhs DunfieldKrishnaswami.lhs
               runHook postBuild
             '';
 
