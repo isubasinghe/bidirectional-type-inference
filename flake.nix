@@ -124,6 +124,7 @@
           default = pkgs.mkShell {
             packages = [
               ghc
+              pkgs.haskellPackages.haskell-language-server
               pkgs.gnumake
               pkgs.lhs2tex
               tex
